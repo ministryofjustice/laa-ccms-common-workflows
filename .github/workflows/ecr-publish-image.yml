@@ -345,7 +345,7 @@ jobs:
 
       - name: Notify Slack of a failed image scan
         if: ${{ inputs.image_scan == 'true' && steps.snyk.outcome == 'failure' }}
-        uses: ministryofjustice/laa-reusable-github-actions/.github/actions/slack-notify@8fb98919c43568d59b9fdd72b5a8aa59c675e625 # main as of 30 Nov 2026
+        uses: ministryofjustice/laa-reusable-github-actions/.github/actions/slack-notify@8fb98919c43568d59b9fdd72b5a8aa59c675e625 # v0.2.3
         with:
           webhook_url: ${{ secrets.image_scan_slack_webhook_url }}
           tier: danger
