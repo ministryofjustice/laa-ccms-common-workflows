@@ -93,6 +93,9 @@ on:
         required: false
       tls_keystore_password:
         required: false
+      image_scan_slack_webhook_url:
+        description: "Optional Slack incoming webhook. When set, a failed image scan posts a danger alert."
+        required: false
     outputs:
       published_image_version:
         description: "The version of the published image."
@@ -339,6 +342,17 @@ jobs:
         uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
         with:
           sarif_file: snyk-report-cleansed.sarif
+
+      - name: Notify Slack of a failed image scan
+        if: ${{ inputs.image_scan == 'true' && steps.snyk.outcome == 'failure' }}
+        uses: ministryofjustice/laa-reusable-github-actions/.github/actions/slack-notify@8fb98919c43568d59b9fdd72b5a8aa59c675e625 # main as of 30 Nov 2026
+        with:
+          webhook_url: ${{ secrets.image_scan_slack_webhook_url }}
+          tier: danger
+          title: Snyk image scan failed for ${{ github.event.repository.name }}
+          message: |
+            *Image version:* `${{ inputs.image_version }}`   *Threshold:* ${{ inputs.image_scan_severity }}, fail on ${{ inputs.image_scan_fail_on }}
+            :link: <${{ github.server_url }}/${{ github.repository }}/security/code-scanning|Code scanning alerts>
 
       - name: Fail job if Snyk found vulnerabilities
         if: ${{ inputs.image_scan == 'true' && steps.snyk.outcome == 'failure' }}

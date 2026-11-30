@@ -365,6 +365,7 @@ contains no JVM. The workflow emits a warning when this protection is disabled.
 | `binding_directory`     | The directory used for binding the root certificates. See [Paketo Bindings](https://paketo.io/docs/howto/configuration/#bindings). | false    |         |
 | `tls_keystore_password` | Application/server keystore password. This is exposed as `TLS_KEYSTORE_PASSWORD` during the build. It does not change the JVM `cacerts` truststore password. | false | |
 | `root_certificate` ⚠️   | **Deprecated.** Use `certificate_bundle` instead.                                                                                  | false    |         |
+| `image_scan_slack_webhook_url` | Slack incoming webhook. When set, a failed image scan posts a danger alert through [`slack-notify`](https://github.com/ministryofjustice/laa-reusable-github-actions/blob/main/docs/README-slack-notify.md). When not set, nothing is posted. The name is deliberately specific so `secrets: inherit` never picks up an unrelated `SLACK_WEBHOOK_URL`. | false | |
 
 #### Outputs
 
