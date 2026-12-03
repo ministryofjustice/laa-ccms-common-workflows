@@ -153,7 +153,7 @@ jobs:
       - name: Obtain Short-lived Snyk token
         id: auth
         if: ${{ inputs.image_scan == 'true' && steps.validate-and-set-snyk-oauth-token-required.outputs.required == 'true' }}
-        uses: ministryofjustice/laa-reusable-github-actions/.github/actions/snyk-auth@7152e5b52e016ee20bca10b13d716c4f087599b4 # v??? no versioning on the action currently
+        uses: ministryofjustice/laa-reusable-github-actions/.github/actions/snyk-auth@8fb98919c43568d59b9fdd72b5a8aa59c675e625 # v??? no versioning on the action currently
         with:
           client_id: ${{ secrets.snyk_client_id }}
           client_secret: ${{ secrets.snyk_client_secret }}
