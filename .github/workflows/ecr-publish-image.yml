@@ -153,14 +153,14 @@ jobs:
       - name: Obtain Short-lived Snyk token
         id: auth
         if: ${{ inputs.image_scan == 'true' && steps.validate-and-set-snyk-oauth-token-required.outputs.required == 'true' }}
-        uses: ministryofjustice/laa-reusable-github-actions/.github/actions/snyk-auth@7152e5b52e016ee20bca10b13d716c4f087599b4 # v??? no versioning on the action currently
+        uses: ministryofjustice/laa-reusable-github-actions/.github/actions/snyk-auth@b5dea0b915de80b882754558754e1438a1775531 # v??? no versioning on the action currently
         with:
           client_id: ${{ secrets.snyk_client_id }}
           client_secret: ${{ secrets.snyk_client_secret }}
 
       - name: Configure aws credentials
         if: ${{ inputs.publish == 'true' }}
-        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ secrets.ecr_role_to_assume }}
           aws-region: ${{ secrets.ecr_region }}
@@ -269,7 +269,7 @@ jobs:
 
       - name: Harden JVM certificate validation
         if: ${{ inputs.block_compromised_emudhra_certificates || inputs.enable_java_certificate_revocation }}
-        uses: ministryofjustice/laa-ccms-common-workflows/.github/actions/harden-java-image@bd0a0f2bc7242cfde387787ac2f2671a0cf16d7b # v2.5.10
+        uses: ministryofjustice/laa-ccms-common-workflows/.github/actions/harden-java-image@25b7d56398bcd5a2826b52cebcf1af04e776f59d # v2.5.11
         with:
           image: ${{ steps.build-image.outputs.image_name }}
           block_compromised_certificates: ${{ inputs.block_compromised_emudhra_certificates }}
@@ -345,7 +345,7 @@ jobs:
 
       - name: Notify Slack of a failed image scan
         if: ${{ inputs.image_scan == 'true' && steps.snyk.outcome == 'failure' }}
-        uses: ministryofjustice/laa-reusable-github-actions/.github/actions/slack-notify@fc7ad9fa008ba41406bb1a0affcf73aedc3760d7 # v0.2.4
+        uses: ministryofjustice/laa-reusable-github-actions/.github/actions/slack-notify@b5dea0b915de80b882754558754e1438a1775531 # v0.2.5
         with:
           webhook_url: ${{ secrets.image_scan_slack_webhook_url }}
           tier: danger
