@@ -1,0 +1,89 @@
+name: Scheduled Snyk Container Scan
+
+on:
+  workflow_call:
+    inputs:
+      dockerfile_path:
+        description: Path to Dockerfile
+        required: false
+        type: string
+        default: Dockerfile
+      java_version:
+        required: false
+        type: string
+        default: '25'
+      java_distribution:
+        required: false
+        type: string
+        default: corretto
+      image_scan_severity:
+        description: Minimum severity threshold (low|medium|high|critical)
+        required: false
+        type: string
+        default: medium
+      image_scan_fail_on:
+        description: Fail if vulnerabilities are upgradable|fixable|all
+        required: false
+        type: string
+        default: upgradable
+      image_scan_policy_path:
+        required: false
+        type: string
+        default: .snyk
+      tag_with_latest:
+        required: false
+        type: boolean
+        default: false
+      block_compromised_emudhra_certificates:
+        required: false
+        type: boolean
+        default: true
+      enable_java_certificate_revocation:
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      gh_token:
+        required: true
+      gh_packages_token:
+        required: false
+      ecr_repository:
+        required: true
+      ecr_region:
+        required: true
+      ecr_role_to_assume:
+        required: true
+      snyk_client_id:
+        required: true
+      snyk_client_secret:
+        required: true
+      image_scan_slack_webhook_url:
+        required: false
+
+jobs:
+  scheduled-scan:
+    name: Scheduled Snyk container image scan
+    uses: ministryofjustice/laa-ccms-common-workflows/.github/workflows/ecr-publish-image.yml@57f8d08c0cf807ea64fc121500669c4d3dada733 # v2.5.1
+    with:
+      dockerfile_path: ${{ inputs.dockerfile_path }}
+      java_version: ${{ inputs.java_version }}
+      java_distribution: ${{ inputs.java_distribution }}
+      image_version: ${{ format('snyk-scan-{0}', github.sha) }}
+      image_scan: 'true'
+      image_scan_severity: ${{ inputs.image_scan_severity }}
+      image_scan_fail_on: ${{ inputs.image_scan_fail_on }}
+      image_scan_policy_path: ${{ inputs.image_scan_policy_path }}
+      image_scan_upload_sarif: 'true'
+      publish: 'false'
+      tag_with_latest: ${{ inputs.tag_with_latest }}
+      block_compromised_emudhra_certificates: ${{ inputs.block_compromised_emudhra_certificates }}
+      enable_java_certificate_revocation: ${{ inputs.enable_java_certificate_revocation }}
+    secrets:
+      gh_token: ${{ secrets.gh_token }}
+      gh_packages_token: ${{ secrets.gh_packages_token }}
+      ecr_repository: ${{ secrets.ecr_repository }}
+      ecr_region: ${{ secrets.ecr_region }}
+      ecr_role_to_assume: ${{ secrets.ecr_role_to_assume }}
+      snyk_client_id: ${{ secrets.snyk_client_id }}
+      snyk_client_secret: ${{ secrets.snyk_client_secret }}
+      image_scan_slack_webhook_url: ${{ secrets.image_scan_slack_webhook_url }}

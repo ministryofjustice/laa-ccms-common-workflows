@@ -15,6 +15,7 @@ A library of commonly used GitHub actions and workflows used within LAA CCMS
     - [Update helm chart](#update-helm-chart)
     - [Pact and Publish](#pact-and-publish)
     - [Pact Provider Webhook](#pact-provider-webhook)
+    - [Security Snyk Scheduled Scan](#security-snyk-scheduled-scan)
 - [Reusable actions](#reusable-actions---githubactions)
     - [Compute version](#compute-version)
     - [Define Snyk arguments](#define-snyk-arguments)
@@ -656,6 +657,123 @@ jobs:
 | `pact_broker_url`      | The Pact Broker URL you want to test against or publish to.        | false    |         
 | `pact_broker_username` | The Pact Broker username. Required if you wish to publish results. | false    |         
 | `pact_broker_password` | The Pact Broker password. Required if you wish to publish results. | false    |         
+
+### Security Snyk Scheduled Scan
+
+Workflow: [`security-snyk-scheduled-scan`](.github/workflows/security-snyk-scheduled-scan.yml)
+
+This reusable workflow provides container vulnerability scanning using Snik. It is intended to be used for scheduled scans, which needs to be set in the configuration (see the examples, below). It scans Docker images and uploads results to GitHub Code Scanning for visibility and tracking.
+
+This workflow can be used if you require regular vulnerability scanner separate from the usual build pipelines. This can help to find new vulnerabilities in already-built images.
+
+#### Secrets
+
+You must configure these GitHub Secrets in your repository:
+
+| Secret | Description | Example |
+|---|---|---|
+| `SNYK_CLIENT_ID` | Snyk OAuth 2.0 client ID | `12345678-abcd-...` |
+| `SNYK_CLIENT_SECRET` | Snyk OAuth 2.0 client secret | `abc123xyz...` |
+
+**Optional Secrets:**
+
+| Secret | Description |
+|---|---|
+| `GH_PACKAGES_TOKEN` | GitHub PAT (read:packages) for private package registries |
+| `IMAGE_SCAN_SLACK_WEBHOOK_URL` | Slack incoming webhook for failure notifications |
+
+#### Inputs
+
+| Input | Type | Default | Description |
+|---|---|---|---|
+| `dockerfile_path` | string | `Dockerfile` | Path to Dockerfile to scan |
+| `java_version` | string | `25` | JDK version (e.g., 21, 25) |
+| `java_distribution` | string | `corretto` | JDK distribution (corretto, temurin, etc.) |
+| `image_scan_severity` | string | `medium` | Minimum severity threshold: low, medium, high, critical |
+| `image_scan_fail_on` | string | `upgradable` | Fail on: upgradable (default), fixable, all, none |
+| `image_scan_policy_path` | string | `.snyk` | Path to Snyk policy file |
+| `tag_with_latest` | boolean | `false` | Tag image as latest (rarely needed for scans) |
+| `block_compromised_emudhra_certificates` | boolean | `true` | Remove compromised eMudhra root CAs from JVM |
+| `enable_java_certificate_revocation` | boolean | `false` | Enable OCSP/CRL certificate revocation checks |
+
+##### Failure Modes
+
+**`image_scan_fail_on: upgradable`** (Recommended default)
+- Fails if Snyk finds vulnerabilities with available upgrades
+- Allows known vulnerabilities without fixes to pass
+- Balances security with practical remediation
+
+**`image_scan_fail_on: fixable`**
+- Fails if Snyk finds any vulnerabilities with workarounds (upgrades OR patches)
+- Stricter than upgradable
+
+**`image_scan_fail_on: all`**
+- Fails if Snyk finds any vulnerabilities at all
+- Most restrictive; use only for critical applications
+
+**`image_scan_fail_on: none`**
+- Never fails; scan results are reported but don't block
+
+##### Severity Thresholds
+
+The `image_scan_severity` parameter filters which vulnerabilities are reported:
+
+| Threshold | Includes |
+|---|---|
+| `low` | low, medium, high, critical |
+| `medium` (default) | medium, high, critical |
+| `high` | high, critical |
+| `critical` | critical only |
+
+#### Example usage
+
+Create a new workflow file in your repository: `.github/workflows/security-snyk-cron.yml`
+
+```yaml
+name: Security Snyk container image check
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1-5'  # 06:00 UTC, Monday-Friday
+    - cron: '0 15 * * 1-5' # 15:00 UTC, Monday-Friday
+
+jobs:
+  scan:
+    uses: ministryofjustice/laa-ccms-common-workflows/.github/workflows/security-snyk-scheduled-scan.yml@v2.6.0
+    with:
+      dockerfile_path: Dockerfile
+      java_version: '25'
+      java_distribution: corretto
+      image_scan_severity: medium
+      image_scan_fail_on: upgradable
+    secrets:
+      gh_token: ${{ secrets.GITHUB_TOKEN }}
+      gh_packages_token: ${{ secrets.GH_PACKAGES_TOKEN }}
+      ecr_repository: ${{ vars.ECR_REPOSITORY }}
+      ecr_region: ${{ vars.ECR_REGION }}
+      ecr_role_to_assume: ${{ secrets.ECR_ROLE_TO_ASSUME }}
+      snyk_client_id: ${{ secrets.SNYK_CLIENT_ID }}
+      snyk_client_secret: ${{ secrets.SNYK_CLIENT_SECRET }}
+      image_scan_slack_webhook_url: ${{ secrets.IMAGE_SCAN_SLACK_WEBHOOK_URL }}
+```
+
+### With Slack Notifications
+
+Add a Slack webhook URL to your Secrets, then configure the workflow:
+
+```yaml
+jobs:
+  scan:
+    uses: ministryofjustice/laa-ccms-common-workflows/.github/workflows/security-snyk-scheduled-scan.yml@v2.6.0
+    with:
+      # ... other inputs
+    secrets:
+      # ... other secrets
+      image_scan_slack_webhook_url: ${{ secrets.IMAGE_SCAN_SLACK_WEBHOOK_URL }}
+```
+
+The workflow will post a "danger" alert to Slack when scan results contain fixable vulnerabilities.
 
 ## Reusable actions - [`.github/actions`](.github/actions)
 
