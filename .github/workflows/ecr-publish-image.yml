@@ -55,6 +55,11 @@ on:
         required: false
         type: boolean
         default: false
+      additional_image_tag:
+        description: An optional extra tag to publish on the same image.
+        required: false
+        type: string
+        default: ''
       block_compromised_emudhra_certificates:
         description: Remove the four root CAs identified by the OpenJDK eMudhra guidance from JVM image truststores.
         required: false
@@ -363,19 +368,35 @@ jobs:
       - name: Publish image
         if: ${{ inputs.publish == 'true' }}
         id: publish-image
+        env:
+          IMAGE_NAME: ${{ steps.build-image.outputs.image_name }}
+          IMAGE_VERSION: ${{ inputs.image_version }}
+          LATEST_IMAGE_NAME: ${{ steps.build-image.outputs.latest_image_name }}
+          ADDITIONAL_IMAGE_TAG: ${{ inputs.additional_image_tag }}
         run: |
-          if [[ "${{ inputs.tag_with_latest }}" == "true" ]]; then
-            docker push ${{ steps.build-image.outputs.image_name }}
-            docker push ${{ steps.build-image.outputs.latest_image_name }}
-            echo "published_image_version=${{ inputs.image_version }}" >> $GITHUB_OUTPUT
-            echo "Image published to ECR with version: \`${{ inputs.image_version }}\` and tagged as \`latest\`" >> $GITHUB_STEP_SUMMARY
-            echo "Published image version: ${{ inputs.image_version }} (also tagged as latest)"
-          else
-            docker push ${{ steps.build-image.outputs.image_name }}
-            echo "published_image_version=${{ inputs.image_version }}" >> $GITHUB_OUTPUT
-            echo "Image published to ECR with version: \`${{ inputs.image_version }}\`" >> $GITHUB_STEP_SUMMARY
-            echo "Published image version: ${{ inputs.image_version }}"
+          if [[ -n "$ADDITIONAL_IMAGE_TAG" && ! "$ADDITIONAL_IMAGE_TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
+            echo "::error::additional_image_tag must be a valid Docker tag (1 to 128 characters)."
+            exit 1
           fi
+
+          docker push "$IMAGE_NAME"
+          published_tags="\`$IMAGE_VERSION\`"
+          if [[ -n "$LATEST_IMAGE_NAME" ]]; then
+            docker push "$LATEST_IMAGE_NAME"
+            published_tags+=", \`latest\`"
+          fi
+
+          if [[ -n "$ADDITIONAL_IMAGE_TAG" ]]; then
+            additional_image_name="${IMAGE_NAME%:*}:$ADDITIONAL_IMAGE_TAG"
+            if [[ "$additional_image_name" != "$IMAGE_NAME" && "$additional_image_name" != "$LATEST_IMAGE_NAME" ]]; then
+              docker tag "$IMAGE_NAME" "$additional_image_name"
+              docker push "$additional_image_name"
+              published_tags+=", \`$ADDITIONAL_IMAGE_TAG\`"
+            fi
+          fi
+
+          echo "published_image_version=$IMAGE_VERSION" >> "$GITHUB_OUTPUT"
+          echo "Image published to ECR with tags: $published_tags" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Warn about deprecated ROOT_CERTIFICATE usage
         if: ${{ env.ROOT_CERTIFICATE != '' }}
