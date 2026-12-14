@@ -153,26 +153,26 @@ jobs:
       - name: Obtain Short-lived Snyk token
         id: auth
         if: ${{ inputs.image_scan == 'true' && steps.validate-and-set-snyk-oauth-token-required.outputs.required == 'true' }}
-        uses: ministryofjustice/laa-reusable-github-actions/.github/actions/snyk-auth@7152e5b52e016ee20bca10b13d716c4f087599b4 # v??? no versioning on the action currently
+        uses: ministryofjustice/laa-reusable-github-actions/.github/actions/snyk-auth@b5dea0b915de80b882754558754e1438a1775531 # v??? no versioning on the action currently
         with:
           client_id: ${{ secrets.snyk_client_id }}
           client_secret: ${{ secrets.snyk_client_secret }}
 
       - name: Configure aws credentials
         if: ${{ inputs.publish == 'true' }}
-        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ secrets.ecr_role_to_assume }}
           aws-region: ${{ secrets.ecr_region }}
 
       - name: Login ecr
         if: ${{ inputs.publish == 'true' && env.ECR_REGISTRY == '' }}
-        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
         id: login-ecr
 
       - name: Login ecr in different registry
         if: ${{ inputs.publish == 'true' && env.ECR_REGISTRY != '' }}
-        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
         with:
           registries: ${{ secrets.ecr_registry }}
         id: login-another-ecr
@@ -269,7 +269,7 @@ jobs:
 
       - name: Harden JVM certificate validation
         if: ${{ inputs.block_compromised_emudhra_certificates || inputs.enable_java_certificate_revocation }}
-        uses: ministryofjustice/laa-ccms-common-workflows/.github/actions/harden-java-image@bd0a0f2bc7242cfde387787ac2f2671a0cf16d7b # v2.5.10
+        uses: ministryofjustice/laa-ccms-common-workflows/.github/actions/harden-java-image@e23babd943a71b995edf55675c6bdc9a61d02415 # v2.5.12
         with:
           image: ${{ steps.build-image.outputs.image_name }}
           block_compromised_certificates: ${{ inputs.block_compromised_emudhra_certificates }}
@@ -339,13 +339,13 @@ jobs:
 
       - name: Upload image scan result to GitHub Code Scanning
         if: ${{ inputs.image_scan == 'true' && inputs.image_scan_upload_sarif == 'true'}}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: snyk-report-cleansed.sarif
 
       - name: Notify Slack of a failed image scan
         if: ${{ inputs.image_scan == 'true' && steps.snyk.outcome == 'failure' }}
-        uses: ministryofjustice/laa-reusable-github-actions/.github/actions/slack-notify@fc7ad9fa008ba41406bb1a0affcf73aedc3760d7 # v0.2.4
+        uses: ministryofjustice/laa-reusable-github-actions/.github/actions/slack-notify@b5dea0b915de80b882754558754e1438a1775531 # v0.2.5
         with:
           webhook_url: ${{ secrets.image_scan_slack_webhook_url }}
           tier: danger
